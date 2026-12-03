@@ -2791,25 +2791,47 @@ No breaking changes, just update the docker tag. New Postgres migrations will be
 \u003c/tr\u003e
 \u003c/tbody\u003e
 \u003c/table\u003e
+\u003cp\u003e\u003cstrong\u003eSame charger, same 30 minutes: 17 or 58 kWh\u003c/strong\u003e\u003c/p\u003e
+\u003cp\u003eMetered energy per session on charge points of 200 kW and more, by minutes plugged in.\u003c/p\u003e
 \u003cfigure\u003e
   \u003cimg
     class="img-fluid lazyload"
     data-sizes="auto"
-    src="https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-measured-vs-estimated_hu05696c4f6401f403990dbe4b208c6a75_184925_20x0_resize_box_3.png"
-    data-srcset="https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-measured-vs-estimated_hu05696c4f6401f403990dbe4b208c6a75_184925_2048x0_resize_box_3.png 2048w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-measured-vs-estimated_hu05696c4f6401f403990dbe4b208c6a75_184925_1600x0_resize_box_3.png 1600w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-measured-vs-estimated_hu05696c4f6401f403990dbe4b208c6a75_184925_1024x0_resize_box_3.png 1024w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-measured-vs-estimated_hu05696c4f6401f403990dbe4b208c6a75_184925_512x0_resize_box_3.png 512w"
-    width="1920"
-    height="768"
-    alt="Mean kWh per session by time plugged in. Dots are measured sessions, lines are the estimate. Left: DC charge points, first 90 minutes. Right: AC charge points, first 12 hours."
+    src="https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-session-range-by-minutes_hu6860ccbd90cc6cd9087283785f19344b_112816_20x0_resize_box_3.png"
+    data-srcset="https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-session-range-by-minutes_hu6860ccbd90cc6cd9087283785f19344b_112816_2048x0_resize_box_3.png 2048w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-session-range-by-minutes_hu6860ccbd90cc6cd9087283785f19344b_112816_1600x0_resize_box_3.png 1600w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-session-range-by-minutes_hu6860ccbd90cc6cd9087283785f19344b_112816_1024x0_resize_box_3.png 1024w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-session-range-by-minutes_hu6860ccbd90cc6cd9087283785f19344b_112816_512x0_resize_box_3.png 512w"
+    width="2180"
+    height="793"
+    alt="Bands hold 8 of 10 and 4 of 10 sessions, the line is the average. Measured: Hecht, Figgener, Sauer (RWTH Aachen), about 27,800 German charge points, 2019-21, CC BY 4.0."
   \u003e
-  \u003cnoscript\u003e\u003cimg class="img-fluid" sizes="100vw" srcset="https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-measured-vs-estimated_hu05696c4f6401f403990dbe4b208c6a75_184925_2048x0_resize_box_3.png 2048w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-measured-vs-estimated_hu05696c4f6401f403990dbe4b208c6a75_184925_1600x0_resize_box_3.png 1600w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-measured-vs-estimated_hu05696c4f6401f403990dbe4b208c6a75_184925_1024x0_resize_box_3.png 1024w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-measured-vs-estimated_hu05696c4f6401f403990dbe4b208c6a75_184925_512x0_resize_box_3.png 512w" src="https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-measured-vs-estimated.png" width="1920" height="768" alt="Mean kWh per session by time plugged in. Dots are measured sessions, lines are the estimate. Left: DC charge points, first 90 minutes. Right: AC charge points, first 12 hours."\u003e\u003c/noscript\u003e
-  \u003cfigcaption class="figure-caption"\u003eMean kWh per session by time plugged in. Dots are measured sessions, lines are the estimate. Left: DC charge points, first 90 minutes. Right: AC charge points, first 12 hours.\u003c/figcaption\u003e
+  \u003cnoscript\u003e\u003cimg class="img-fluid" sizes="100vw" srcset="https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-session-range-by-minutes_hu6860ccbd90cc6cd9087283785f19344b_112816_2048x0_resize_box_3.png 2048w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-session-range-by-minutes_hu6860ccbd90cc6cd9087283785f19344b_112816_1600x0_resize_box_3.png 1600w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-session-range-by-minutes_hu6860ccbd90cc6cd9087283785f19344b_112816_1024x0_resize_box_3.png 1024w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-session-range-by-minutes_hu6860ccbd90cc6cd9087283785f19344b_112816_512x0_resize_box_3.png 512w" src="https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-session-range-by-minutes.png" width="2180" height="793" alt="Bands hold 8 of 10 and 4 of 10 sessions, the line is the average. Measured: Hecht, Figgener, Sauer (RWTH Aachen), about 27,800 German charge points, 2019-21, CC BY 4.0."\u003e\u003c/noscript\u003e
+  \u003cfigcaption class="figure-caption"\u003eBands hold 8 of 10 and 4 of 10 sessions, the line is the average. Measured: Hecht, Figgener, Sauer (RWTH Aachen), about 27,800 German charge points, 2019-21, CC BY 4.0.\u003c/figcaption\u003e
 \u003c/figure\u003e
 
 
 
 
 
-\u003cp\u003eHow far off it can be beyond these checks is a judgement, not a measurement: about 15% either way for the Germany total and about 30% for one station or operator. A single session can be much further off, so sum sessions before drawing conclusions.\u003c/p\u003e
+\u003cp\u003e\u003cstrong\u003eOne session: ±60%. A hundred sessions: ±19%. Then it stops.\u003c/strong\u003e\u003c/p\u003e
+\u003cp\u003eWidth of the 80% range for the summed kWh of 30-minute sessions on a 300 kW charge point.\u003c/p\u003e
+\u003cfigure\u003e
+  \u003cimg
+    class="img-fluid lazyload"
+    data-sizes="auto"
+    src="https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-range-vs-sessions_hu61828590aafd903f1ffe632c3cf60a14_149282_20x0_resize_box_3.png"
+    data-srcset="https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-range-vs-sessions_hu61828590aafd903f1ffe632c3cf60a14_149282_2048x0_resize_box_3.png 2048w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-range-vs-sessions_hu61828590aafd903f1ffe632c3cf60a14_149282_1600x0_resize_box_3.png 1600w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-range-vs-sessions_hu61828590aafd903f1ffe632c3cf60a14_149282_1024x0_resize_box_3.png 1024w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-range-vs-sessions_hu61828590aafd903f1ffe632c3cf60a14_149282_512x0_resize_box_3.png 512w"
+    width="2256"
+    height="795"
+    alt="Dekart Open EV Data, estimated kWh for German public charging. Level error taken as 14%."
+  \u003e
+  \u003cnoscript\u003e\u003cimg class="img-fluid" sizes="100vw" srcset="https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-range-vs-sessions_hu61828590aafd903f1ffe632c3cf60a14_149282_2048x0_resize_box_3.png 2048w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-range-vs-sessions_hu61828590aafd903f1ffe632c3cf60a14_149282_1600x0_resize_box_3.png 1600w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-range-vs-sessions_hu61828590aafd903f1ffe632c3cf60a14_149282_1024x0_resize_box_3.png 1024w,https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-range-vs-sessions_hu61828590aafd903f1ffe632c3cf60a14_149282_512x0_resize_box_3.png 512w" src="https://dekart.xyz/docs/knowledge-base/ev-charging-data-bigquery/kwh-range-vs-sessions.png" width="2256" height="795" alt="Dekart Open EV Data, estimated kWh for German public charging. Level error taken as 14%."\u003e\u003c/noscript\u003e
+  \u003cfigcaption class="figure-caption"\u003eDekart Open EV Data, estimated kWh for German public charging. Level error taken as 14%.\u003c/figcaption\u003e
+\u003c/figure\u003e
+
+
+
+
+
+\u003cp\u003eOne session is off by up to 60% because cars differ; this cancels as sessions add up, to 19% at a hundred. The curve itself may be too high or too low; we estimate it as 14%.\u003c/p\u003e
 \u003ch2 id="rules-for-reliable-results"\u003eRules for reliable results\u003c/h2\u003e
 \u003cp\u003eCheck unknown minutes. Unknown share varies a lot by source and day. Leave out stations whose unknown share is high, for example over 20%. No energy is estimated for unknown time, so \u003ccode\u003eestimated_kwh\u003c/code\u003e is too low where the unknown share is high.\u003c/p\u003e
 \u003cp\u003eLeave out stations that never change status. A charge point stuck in one status reports 100% utilisation with no sessions. Requiring a few \u003ccode\u003eestimated_sessions\u003c/code\u003e over the period removes them.\u003c/p\u003e
