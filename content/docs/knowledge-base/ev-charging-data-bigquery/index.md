@@ -230,9 +230,19 @@ How it was checked. The curves are fitted to measured sessions from two public s
 | Dundee, 50 kW, 45 to 60 minutes | 27.9 | 27.9 |
 | Dundee, 22 kW AC (not used in the fit) | 16.0 | 12.9 |
 
-{{< img src="kwh-measured-vs-estimated.png" caption="Mean kWh per session by time plugged in. Dots are measured sessions, lines are the estimate. Left: DC charge points, first 90 minutes. Right: AC charge points, first 12 hours." >}}
+**Same charger, same 30 minutes: 17 or 58 kWh**
 
-How far off it can be beyond these checks is a judgement, not a measurement: about 15% either way for the Germany total and about 30% for one station or operator. A single session can be much further off, so sum sessions before drawing conclusions.
+Metered energy per session on charge points of 200 kW and more, by minutes plugged in.
+
+{{< img src="kwh-session-range-by-minutes.png" caption="Bands hold 8 of 10 and 4 of 10 sessions, the line is the average. Measured: Hecht, Figgener, Sauer (RWTH Aachen), about 27,800 German charge points, 2019-21, CC BY 4.0." >}}
+
+**One session: ±60%. A hundred sessions: ±19%. Then it stops.**
+
+Width of the 80% range for the summed kWh of 30-minute sessions on a 300 kW charge point.
+
+{{< img src="kwh-range-vs-sessions.png" caption="Dekart Open EV Data, estimated kWh for German public charging. Level error taken as 14%." >}}
+
+One session is off by up to 60% because cars differ; this cancels as sessions add up, to 19% at a hundred. The curve itself may be too high or too low; we estimate it as 14%.
 
 ## Rules for reliable results
 
