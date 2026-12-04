@@ -76,10 +76,6 @@ Updates to the skill arrive through the marketplace; nothing else to maintain.
 
 ## Claude Code
 
-The skill and the CLI are open source. The repository has the full setup and the source code.
-
-{{< github-cta repo="dekart-xyz/geosql" ref="docs-geosql-claude-claude-code" >}}
-
 ### Add the MCP server
 
 Run once in a terminal, pasting your token in place of the placeholder:
@@ -98,15 +94,9 @@ claude plugin marketplace add dekart-xyz/geosql
 claude plugin install geosql@geosql
 ```
 
-### Without MCP: the dekart CLI
+The skill and the CLI are open source. The repository has the full setup and the source code.
 
-If you prefer a local command instead of the MCP server, install the skill and the `dekart` CLI with Python. `dekart init` opens Dekart Cloud in your browser to authorize the terminal; no token to paste.
-
-```bash
-pip install geosql && geosql
-```
-
-The skill detects which one is present. With the MCP server it calls the tools directly; otherwise it uses the CLI.
+{{< github-cta repo="dekart-xyz/geosql" ref="docs-geosql-claude-claude-code" >}}
 
 ## Your first map
 
