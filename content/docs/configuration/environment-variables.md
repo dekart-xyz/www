@@ -166,11 +166,11 @@ Dekart can read <a target="_blank" href="https://docs.aws.amazon.com/elasticload
 - list and edit only their reports
 - read-only access to other user's reports
 
-[Amazon Load Balancer configuration example with Terraform](/docs/self-hosting/aws-ecs-terraform/#cognito-authentication)
+[Cognito listener rules for browser and CLI access (Terraform)](/docs/self-hosting/aws-ecs-terraform/#cognito-authentication)
 
 | Name        | Description           |
 | ------------- | ------------- |
-| `DEKART_REQUIRE_AMAZON_OIDC`     |  Enables users authorization. Requires users to be authenticated and `x-amzn-oidc-data` to be passed from Load Balancer. Requires `AWS_REGION`. <br> *Example value*: `1`|
+| `DEKART_REQUIRE_AMAZON_OIDC`     |  Enables Amazon ALB authentication. Requires `AWS_REGION`; see the listener configuration above for browser and CLI authentication. <br> *Example value*: `1`|
 
 ### Device auth tokens (CLI)
 

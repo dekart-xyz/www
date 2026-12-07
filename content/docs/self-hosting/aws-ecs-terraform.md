@@ -462,36 +462,53 @@ resource "aws_alb_listener" "dekart_https" {
 
 #### Cognito authentication
 
-Load balancer rule with Cognito authentication. For this configuration, you need to create a Cognito user pool. Check this example for user pool configuration <a href="https://beabetterdev.com/2021/08/16/how-to-add-google-social-sign-on-to-your-amazon-cognito-user-pool/">How to add Google Social Sign On To Your Amazon Cognito User Pool</a>
+<a href="https://github.com/dekart-xyz/dekart/releases/tag/v0.27.0"><small class="badge badge-info">version &gt;= 0.27.0</small></a>
 
-```
+Set `DEKART_REQUIRE_AMAZON_OIDC=1`, `AWS_REGION` and an [SSO key](/docs/self-hosting/enable-sso-open-source-instance/). Create a [Cognito user pool and app client](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html#prepare-cognito).
+
+Use two HTTPS listener rules: API requests reach Dekart without login redirects; browser pages, including `/device/authorize`, require Cognito login. The API rule runs first because its priority number is lower.
+
+```hcl
 resource "aws_alb_listener_rule" "dekart_listener_rule" {
+  for_each = {
+    api     = { priority = 10, path = "/api/v1/*", unauthenticated = "allow" }
+    browser = { priority = 100, path = "/*", unauthenticated = "authenticate" }
+  }
 
   listener_arn = aws_alb_listener.dekart_https.arn
+  priority     = each.value.priority
 
   action {
-    type = "authenticate-cognito"
+    type  = "authenticate-cognito"
+    order = 1
 
     authenticate_cognito {
-      scope               = "email openid"
-      user_pool_arn       = var.user_pool_arn
-      user_pool_client_id = var.user_pool_client_id
-      user_pool_domain    = var.user_pool_domain
+      scope                      = "email openid"
+      user_pool_arn              = var.user_pool_arn
+      user_pool_client_id        = var.user_pool_client_id
+      user_pool_domain           = var.user_pool_domain
+      session_cookie_name        = "DekartAuthSession"
+      on_unauthenticated_request = each.value.unauthenticated
     }
   }
 
   action {
     type             = "forward"
+    order            = 2
     target_group_arn = aws_alb_target_group.dekart.arn
   }
 
   condition {
     path_pattern {
-      values = ["/*"]
+      values = [each.value.path]
     }
   }
 }
 ```
+
+With `allow`, ALB still supplies identity headers for logged-in browsers. Requests without a Cognito session reach Dekart, which validates its own device or snapshot bearer tokens when no `x-amzn-oidc-data` header is present. Do not replace the API authentication action with forwarding alone: browser API calls need those identity headers.
+
+Run `dekart init` and approve the device in the browser, then check `dekart tools --json`. This configuration covers CLI authentication, MCP calls, uploads and downloads. Snapshot page capture still requires browser authentication.
 
 ### ECS
 

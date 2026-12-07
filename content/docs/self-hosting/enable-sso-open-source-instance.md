@@ -63,7 +63,7 @@ Dekart is behind Google IAP and trusts IAP signed headers.
 ALB/Cognito forwards auth headers to Dekart.
 
 [Amazon Load Balancer configuration](/docs/configuration/environment-variables/#user-authorization-via-amazon-load-balancer)
-[Amazon Load Balancer Terraform example](/docs/self-hosting/aws-ecs-terraform/#cognito-authentication)
+[Cognito listener rules for browser and CLI access (Terraform)](/docs/self-hosting/aws-ecs-terraform/#cognito-authentication)
 
 ### OIDC reverse proxy
 
