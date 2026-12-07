@@ -436,34 +436,47 @@ resource \u0026#34;aws_alb_listener\u0026#34; \u0026#34;dekart_https\u0026#34; {
   }
 }
 \u003c/code\u003e\u003c/pre\u003e\u003ch4 id="cognito-authentication"\u003eCognito authentication\u003c/h4\u003e
-\u003cp\u003eLoad balancer rule with Cognito authentication. For this configuration, you need to create a Cognito user pool. Check this example for user pool configuration \u003ca href="https://beabetterdev.com/2021/08/16/how-to-add-google-social-sign-on-to-your-amazon-cognito-user-pool/"\u003eHow to add Google Social Sign On To Your Amazon Cognito User Pool\u003c/a\u003e\u003c/p\u003e
-\u003cpre tabindex="0"\u003e\u003ccode\u003eresource \u0026#34;aws_alb_listener_rule\u0026#34; \u0026#34;dekart_listener_rule\u0026#34; {
-
-  listener_arn = aws_alb_listener.dekart_https.arn
-
-  action {
-    type = \u0026#34;authenticate-cognito\u0026#34;
-
-    authenticate_cognito {
-      scope               = \u0026#34;email openid\u0026#34;
-      user_pool_arn       = var.user_pool_arn
-      user_pool_client_id = var.user_pool_client_id
-      user_pool_domain    = var.user_pool_domain
-    }
-  }
-
-  action {
-    type             = \u0026#34;forward\u0026#34;
-    target_group_arn = aws_alb_target_group.dekart.arn
-  }
-
-  condition {
-    path_pattern {
-      values = [\u0026#34;/*\u0026#34;]
-    }
-  }
-}
-\u003c/code\u003e\u003c/pre\u003e\u003ch3 id="ecs"\u003eECS\u003c/h3\u003e
+\u003cp\u003e\u003ca href="https://github.com/dekart-xyz/dekart/releases/tag/v0.27.0"\u003e\u003csmall class="badge badge-info"\u003eversion \u0026gt;= 0.27.0\u003c/small\u003e\u003c/a\u003e\u003c/p\u003e
+\u003cp\u003eSet \u003ccode\u003eDEKART_REQUIRE_AMAZON_OIDC=1\u003c/code\u003e, \u003ccode\u003eAWS_REGION\u003c/code\u003e and an \u003ca href="/docs/self-hosting/enable-sso-open-source-instance/"\u003eSSO key\u003c/a\u003e. Create a \u003ca href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-authenticate-users.html#prepare-cognito"\u003eCognito user pool and app client\u003c/a\u003e.\u003c/p\u003e
+\u003cp\u003eUse two HTTPS listener rules: API requests reach Dekart without login redirects; browser pages, including \u003ccode\u003e/device/authorize\u003c/code\u003e, require Cognito login. The API rule runs first because its priority number is lower.\u003c/p\u003e
+\u003cdiv class="highlight"\u003e\u003cpre tabindex="0" class="chroma"\u003e\u003ccode class="language-hcl" data-lang="hcl"\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="k"\u003eresource\u003c/span\u003e \u003cspan class="s2"\u003e\u0026#34;aws_alb_listener_rule\u0026#34; \u0026#34;dekart_listener_rule\u0026#34;\u003c/span\u003e {
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e  for_each\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e {
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e    api\u003c/span\u003e     \u003cspan class="o"\u003e=\u003c/span\u003e\u003cspan class="n"\u003e { priority\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e\u003cspan class="n"\u003e 10, path\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e\u003cspan class="n"\u003e \u0026#34;/api/v1/*\u0026#34;, unauthenticated\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="s2"\u003e\u0026#34;allow\u0026#34;\u003c/span\u003e }
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e    browser\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e\u003cspan class="n"\u003e { priority\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e\u003cspan class="n"\u003e 100, path\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e\u003cspan class="n"\u003e \u0026#34;/*\u0026#34;, unauthenticated\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="s2"\u003e\u0026#34;authenticate\u0026#34;\u003c/span\u003e }
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e  }
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e  listener_arn\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="k"\u003eaws_alb_listener\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003edekart_https\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003earn\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e  priority\u003c/span\u003e     \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="k"\u003eeach\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003evalue\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003epriority\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e  \u003cspan class="k"\u003eaction\u003c/span\u003e {
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e    type\u003c/span\u003e  \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="s2"\u003e\u0026#34;authenticate-cognito\u0026#34;\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e    order\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="m"\u003e1\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e    \u003cspan class="k"\u003eauthenticate_cognito\u003c/span\u003e {
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e      scope\u003c/span\u003e                      \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="s2"\u003e\u0026#34;email openid\u0026#34;\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e      user_pool_arn\u003c/span\u003e              \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="k"\u003evar\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003euser_pool_arn\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e      user_pool_client_id\u003c/span\u003e        \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="k"\u003evar\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003euser_pool_client_id\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e      user_pool_domain\u003c/span\u003e           \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="k"\u003evar\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003euser_pool_domain\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e      session_cookie_name\u003c/span\u003e        \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="s2"\u003e\u0026#34;DekartAuthSession\u0026#34;\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e      on_unauthenticated_request\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="k"\u003eeach\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003evalue\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003eunauthenticated\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e    }
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e  }
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e  \u003cspan class="k"\u003eaction\u003c/span\u003e {
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e    type\u003c/span\u003e             \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="s2"\u003e\u0026#34;forward\u0026#34;\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e    order\u003c/span\u003e            \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="m"\u003e2\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e    target_group_arn\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="k"\u003eaws_alb_target_group\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003edekart\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003earn\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e  }
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e  \u003cspan class="k"\u003econdition\u003c/span\u003e {
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e    \u003cspan class="k"\u003epath_pattern\u003c/span\u003e {
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e\u003cspan class="n"\u003e      values\u003c/span\u003e \u003cspan class="o"\u003e=\u003c/span\u003e \u003cspan class="p"\u003e[\u003c/span\u003e\u003cspan class="k"\u003eeach\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003evalue\u003c/span\u003e\u003cspan class="p"\u003e.\u003c/span\u003e\u003cspan class="k"\u003epath\u003c/span\u003e\u003cspan class="p"\u003e]\u003c/span\u003e
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e    }
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e  }
+\u003c/span\u003e\u003c/span\u003e\u003cspan class="line"\u003e\u003cspan class="cl"\u003e}
+\u003c/span\u003e\u003c/span\u003e\u003c/code\u003e\u003c/pre\u003e\u003c/div\u003e\u003cp\u003eWith \u003ccode\u003eallow\u003c/code\u003e, ALB still supplies identity headers for logged-in browsers. Requests without a Cognito session reach Dekart, which validates its own device or snapshot bearer tokens when no \u003ccode\u003ex-amzn-oidc-data\u003c/code\u003e header is present. Do not replace the API authentication action with forwarding alone: browser API calls need those identity headers.\u003c/p\u003e
+\u003cp\u003eRun \u003ccode\u003edekart init\u003c/code\u003e and approve the device in the browser, then check \u003ccode\u003edekart tools --json\u003c/code\u003e. This configuration covers CLI authentication, MCP calls, uploads and downloads. Snapshot page capture still requires browser authentication.\u003c/p\u003e
+\u003ch3 id="ecs"\u003eECS\u003c/h3\u003e
 \u003cp\u003eOptional, Cloud Watch log group configuration\u003c/p\u003e
 \u003cpre tabindex="0"\u003e\u003ccode\u003eresource \u0026#34;aws_cloudwatch_log_group\u0026#34; \u0026#34;dekart\u0026#34; {
   name              = var.dekart_deployment_name
@@ -642,7 +655,7 @@ resource \u0026#34;aws_alb_listener\u0026#34; \u0026#34;dekart_https\u0026#34; {
 \u003ch3 id="amazon-load-balancer"\u003eAmazon Load Balancer\u003c/h3\u003e
 \u003cp\u003eALB/Cognito forwards auth headers to Dekart.\u003c/p\u003e
 \u003cp\u003e\u003ca href="/docs/configuration/environment-variables/#user-authorization-via-amazon-load-balancer"\u003eAmazon Load Balancer configuration\u003c/a\u003e
-\u003ca href="/docs/self-hosting/aws-ecs-terraform/#cognito-authentication"\u003eAmazon Load Balancer Terraform example\u003c/a\u003e\u003c/p\u003e
+\u003ca href="/docs/self-hosting/aws-ecs-terraform/#cognito-authentication"\u003eCognito listener rules for browser and CLI access (Terraform)\u003c/a\u003e\u003c/p\u003e
 \u003ch3 id="oidc-reverse-proxy"\u003eOIDC reverse proxy\u003c/h3\u003e
 \u003cp\u003eA trusted reverse proxy (oauth2-proxy, Keycloak, etc.) authenticates users and forwards JWT to Dekart.\u003c/p\u003e
 \u003cp\u003e\u003ca href="/docs/configuration/environment-variables/#user-authorization-via-oidc-jwt-header-reverse-proxy"\u003eOIDC JWT header configuration\u003c/a\u003e
@@ -7670,7 +7683,7 @@ CALL v1.set_query_warehouse(\u0026#39;MY_WH\u0026#39;);
 \u003cli\u003elist and edit only their reports\u003c/li\u003e
 \u003cli\u003eread-only access to other user\u0026rsquo;s reports\u003c/li\u003e
 \u003c/ul\u003e
-\u003cp\u003e\u003ca href="/docs/self-hosting/aws-ecs-terraform/#cognito-authentication"\u003eAmazon Load Balancer configuration example with Terraform\u003c/a\u003e\u003c/p\u003e
+\u003cp\u003e\u003ca href="/docs/self-hosting/aws-ecs-terraform/#cognito-authentication"\u003eCognito listener rules for browser and CLI access (Terraform)\u003c/a\u003e\u003c/p\u003e
 \u003ctable\u003e
 \u003cthead\u003e
 \u003ctr\u003e
@@ -7681,7 +7694,7 @@ CALL v1.set_query_warehouse(\u0026#39;MY_WH\u0026#39;);
 \u003ctbody\u003e
 \u003ctr\u003e
 \u003ctd\u003e\u003ccode\u003eDEKART_REQUIRE_AMAZON_OIDC\u003c/code\u003e\u003c/td\u003e
-\u003ctd\u003eEnables users authorization. Requires users to be authenticated and \u003ccode\u003ex-amzn-oidc-data\u003c/code\u003e to be passed from Load Balancer. Requires \u003ccode\u003eAWS_REGION\u003c/code\u003e. \u003cbr\u003e \u003cem\u003eExample value\u003c/em\u003e: \u003ccode\u003e1\u003c/code\u003e\u003c/td\u003e
+\u003ctd\u003eEnables Amazon ALB authentication. Requires \u003ccode\u003eAWS_REGION\u003c/code\u003e; see the listener configuration above for browser and CLI authentication. \u003cbr\u003e \u003cem\u003eExample value\u003c/em\u003e: \u003ccode\u003e1\u003c/code\u003e\u003c/td\u003e
 \u003c/tr\u003e
 \u003c/tbody\u003e
 \u003c/table\u003e
