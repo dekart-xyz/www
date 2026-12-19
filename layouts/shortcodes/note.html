@@ -1,0 +1,11 @@
+{{/*
+  Note Shortcode
+
+  Beige banner with one or two sentences of text, in the style of the
+  GeoSQL banner but without logo and button.
+
+  Usage: {{< note >}}Markdown text{{< /note >}}
+*/}}
+<div class="geosql my-4">
+  <p>{{ .Inner | markdownify }}</p>
+</div>

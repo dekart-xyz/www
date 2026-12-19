@@ -35,24 +35,24 @@
   url = "/docs/knowledge-base/"
 
 [[main]]
-  name = "Self-Hosting"
-  url = "https://github.com/dekart-xyz/dekart?ref=github-self-hosting#quick-start"
-  weight = 8
+  name = "Open EV Data 🔋"
+  url = "/docs/knowledge-base/ev-charging-data-bigquery/"
+  weight = 10
+
+[[main]]
+  name = "MCP for Claude"
+  url = "/docs/usage/geosql-claude/"
+  weight = 9
 
 [[main]]
   name = "Map Examples"
   url = "/docs/about/overture-maps-examples/"
-  weight = 9
-
-[[main]]
-  name = "Slack Group"
-  url = "https://slack.dekart.xyz"
-  weight = 11
+  weight = 8
 
 [[main]]
   name = "Documentation"
   url = "/docs/self-hosting/docker/"
-  weight = 10
+  weight = 7
 
 
 # [[social]]
