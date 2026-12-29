@@ -1,9 +1,9 @@
 ---
 title: "Open EV Data: Germany"
-description: "How to query public EV charging data for Germany in BigQuery: stations, chargers, status history, prices, and estimated sessions, kWh and utilisation per station and hour, day, week and month, with ranges, tested SQL examples and rules for reliable results."
-lead: "Estimated sessions, kWh and utilisation with a range, status history and prices for about 44,000 public charging stations in Germany, ready to query in BigQuery."
+description: "How to query public EV charging data for Germany in BigQuery: stations, chargers, status history, monthly prices at the charger and through apps, daily prices at the charger, and estimated sessions, kWh and utilisation per station and hour, day, week and month, with ranges, tested SQL examples and rules for reliable results."
+lead: "Estimated sessions, kWh and utilisation with a range and status history for about 44,000 public charging stations in Germany, and what charging costs at the charger and through apps, ready to query in BigQuery."
 date: 2026-11-09T00:00:00Z
-lastmod: 2026-12-19T00:00:00Z
+lastmod: 2026-12-29T00:00:00Z
 draft: false
 weight: 27
 toc: true
@@ -29,7 +29,8 @@ This page explains how to query the dataset correctly. It is written for analyst
 | Chargers | About 146,000, of them about 47,000 DC |
 | Status history | Since 4 November 2026, status read every 4 minutes |
 | Sessions, kWh, utilisation | Per station and hour, day, week and month, from 1 November 2026. November 2026 is the only published month so far; December follows on 4 January 2027 |
-| Ad-hoc prices | Per charger, with every price change; about 112,000 chargers have a current price per kWh |
+| Monthly prices | Per station, charger power, payment method and app provider, one set of prices per month. December 2026 is the first month: ad-hoc prices at about 39,000 stations, and prices in 16 apps at about 6,600 of them, all DC. App prices cover 87% of sales at DC stations outside Tesla |
+| Daily prices | Ad-hoc prices per station and charger power for every day since 29 December 2026, at about 38,000 stations |
 | Sources | 18 feeds, listed in `sources` with licence and credit line |
 
 {{< note >}}Access is granted per Google account or group. To request it, write to [support@dekart.xyz](mailto:support@dekart.xyz).{{< /note >}}
@@ -83,11 +84,44 @@ Chargers above 155 kW use a newer curve that gives more energy per minute than t
 
 ### Prices
 
-`prices` holds the ad-hoc price of each charger (the price without a contract) over time: energy price per kWh, price per minute and fee per session, each valid from `valid_from` to `valid_to`. Some rows apply only at certain times of day (`start_time`, `end_time`) or session lengths (`min_duration_minutes`, `max_duration_minutes`), so one charger can have several current rows. A new row starts only when the price really changes.
+Prices are in two tables:
+
+| Table | Holds | Use it to |
+|---|---|---|
+| `tariff_prices` | Ad-hoc and app prices, one set per month | Compare the ways to pay for a month: ad hoc, the operator's own app, other apps |
+| `tariff_prices_daily` | Ad-hoc prices, one set per day | Follow ad-hoc prices day by day and see a price change the day after it happens |
+
+`tariff_prices` holds what charging costs at a station, paying at the charger or through each app. It has one set of prices per month, starting with December 2026, and one row per month, station, charger power, payment method and app provider. `kind` is the payment method:
+
+| `kind` | Meaning |
+|---|---|
+| `ad_hoc` | Paying at the charger, without a contract |
+| `own_app` | The operator's own app |
+| `roaming` | Another provider's app |
+
+`tariff_prices_daily` has the same price columns for each day, starting with 29 December 2026. It holds only ad-hoc prices; app prices are only in `tariff_prices`.
+
+Each row of both tables has the price per kWh, the fee per session, the price per minute and the minute from which it runs. `typical_eur_per_kwh` puts them into one number: the price per kWh including fees for a [typical session](#typical-session). Use it to compare prices that have different fees.
+
+{{< img src="prices-station-tooltip.png" caption="One EnBW station in Cologne with 16 chargers of up to 300 kW in December 2026: the ad-hoc price, the price in EnBW's own app and the prices in six other apps." >}}
+
+Own-app and roaming prices are Dekart's own research from provider publications and provider apps, on a sample of stations, and are estimates for the month. Ad-hoc prices come from open data, with the credits in `sources`.
+
+Coverage in December 2026, for DC chargers:
+
+| | Ad-hoc price | App price |
+|---|---|---|
+| DC chargers | 89% | 63% |
+| DC stations | 86% | 55% |
+| Sales at DC stations, Tesla left out | 98% | 87% |
+
+App prices come from 16 apps: 12 are operators' own apps and 7 are roaming apps, 3 of them both. A station with app prices has between 6 and 7 of them on average for each charger power. AC stations have no app price yet.
+
+Sales are the energy charged at a station in November 2026 at its ad-hoc price of December 2026, fees included. Tesla is left out of the sales row because its stations have no separate app price in the table; with Tesla, app prices cover 72% of the energy charged at DC stations.
 
 ## SQL examples
 
-Each example is one short query on November 2026. Each returns a `geometry` column, so its result can be drawn on a map. Change the operator, the point or the month to your own.
+Each example is one short query on November 2026, or on December 2026 for monthly prices. The two examples on daily prices read the last seven days. Each returns a `geometry` column, so its result can be drawn on a map. Change the operator, the point or the month to your own.
 
 ### My stations
 
@@ -154,22 +188,139 @@ ORDER BY kwh_per_station_day DESC
 
 ### Prices in a city
 
-The lowest current ad-hoc price per kWh at each DC station in one city.
+What charging costs at each DC station in Berlin at the charger, with the operator's own app and with the cheapest roaming app, all per kWh including fees. `app_saves` is how much the cheapest app saves against the ad-hoc price. Where a station has chargers of different power, the prices are for the fastest.
+
+{{< img src="example-prices-city-map.png" caption="The result on a map: 232 stations in Berlin, coloured by the cheapest way to pay: the operator's own app (green), a roaming app (pink) or ad hoc (yellow). The larger the point, the more the cheapest app saves per kWh." >}}
+
+In December 2026 an app is cheaper than paying at the charger at 189 of the 232 Berlin stations with an app price (81%), with a median saving of 0.13 EUR per kWh. The operator's own app is the cheapest at 121 stations, a roaming app at 68. An unknown fee is not counted: where `app_fee_unknown` is true (101 of the 189), the real saving can be smaller.
+
+```sql
+WITH prices AS (
+  SELECT
+    s.station_id, s.operator, s.name, s.geog,
+    t.kind, t.provider, t.session_fee_eur IS NULL AS fee_unknown,
+    t.typical_eur_per_kwh AS eur
+  FROM `dekart-ev-public-data.ev_charging_v1_de.tariff_prices` AS t
+  JOIN `dekart-ev-public-data.ev_charging_v1_de.stations` AS s
+    ON s.station_id = t.station_id AND s.max_power_kw = t.max_power_kw  -- the fastest chargers
+  WHERE t.month = '2026-12-01'
+    AND t.price_eur_per_kwh BETWEEN 0.01 AND 1.5
+    AND s.is_dc AND s.charge_point_count > 0
+    AND s.city = 'Berlin'
+)
+SELECT
+  station_id, operator, name,
+  ROUND(MIN(IF(kind = 'ad_hoc', eur, NULL)), 2) AS ad_hoc,
+  ROUND(MIN(IF(kind = 'own_app', eur, NULL)), 2) AS own_app,
+  ROUND(MIN(IF(kind = 'roaming', eur, NULL)), 2) AS roaming,
+  MIN_BY(provider, IF(kind = 'roaming', eur, NULL)) AS roaming_provider,
+  -- on a tie: ad hoc first, then the operator's own app
+  ARRAY_AGG(kind ORDER BY ROUND(eur, 2), kind LIMIT 1)[OFFSET(0)] AS cheapest,
+  ROUND(MIN(IF(kind = 'ad_hoc', eur, NULL)) - MIN(IF(kind != 'ad_hoc', eur, NULL)), 2) AS app_saves,
+  MIN_BY(fee_unknown, IF(kind != 'ad_hoc', eur, NULL)) AS app_fee_unknown,
+  ANY_VALUE(geog) AS geometry
+FROM prices
+GROUP BY station_id, operator, name
+HAVING app_saves IS NOT NULL  -- only stations with an app price
+ORDER BY app_saves DESC
+```
+
+### Every way to pay at one station
+
+What one station costs at the charger and through each app, cheapest first for each charger power. An empty fee is unknown, not zero.
 
 ```sql
 SELECT
-  s.station_id, s.operator, s.name,
-  ROUND(MIN(p.price_eur_per_kwh_incl_vat), 2) AS eur_per_kwh,
-  ANY_VALUE(s.geog) AS geometry
-FROM `dekart-ev-public-data.ev_charging_v1_de.prices` AS p
-JOIN `dekart-ev-public-data.ev_charging_v1_de.charge_points` AS c USING (charge_point_id)
+  t.max_power_kw, t.kind, t.provider,
+  ROUND(t.price_eur_per_kwh, 2) AS eur_per_kwh,
+  ROUND(t.session_fee_eur, 2) AS session_fee_eur,
+  ROUND(t.price_eur_per_minute, 2) AS eur_per_minute,
+  t.min_duration_minutes,
+  ROUND(t.typical_invoice_eur, 2) AS typical_invoice_eur,
+  ROUND(t.typical_eur_per_kwh, 2) AS eur_per_kwh_with_fees,
+  s.geog AS geometry
+FROM `dekart-ev-public-data.ev_charging_v1_de.tariff_prices` AS t
 JOIN `dekart-ev-public-data.ev_charging_v1_de.stations` AS s USING (station_id)
-WHERE p.valid_to IS NULL  -- the price that applies now
-  AND p.price_eur_per_kwh_incl_vat BETWEEN 0.01 AND 1.5
-  AND s.is_dc
+WHERE t.month = '2026-12-01'
+  AND t.station_id = 'DE:mobidata:309247:DC'
+  AND s.charge_point_count > 0
+ORDER BY t.max_power_kw, eur_per_kwh_with_fees
+```
+
+### What an operator's own app saves
+
+Operators ranked by how much their own app saves against their ad-hoc price, both per kWh including fees, on the stations that have both prices. `session_fee_unknown` is true where the app's session fee is unknown at some of the stations: it is not counted there, so the real saving can be smaller.
+
+```sql
+SELECT
+  o.operator, o.provider AS own_app,
+  COUNT(DISTINCT o.station_id) AS stations,
+  ROUND(AVG(a.typical_eur_per_kwh), 2) AS ad_hoc,
+  ROUND(AVG(o.typical_eur_per_kwh), 2) AS with_own_app,
+  ROUND(AVG(a.typical_eur_per_kwh - o.typical_eur_per_kwh), 2) AS app_saves,
+  LOGICAL_OR(o.session_fee_eur IS NULL) AS session_fee_unknown,
+  ST_UNION_AGG(s.geog) AS geometry
+FROM `dekart-ev-public-data.ev_charging_v1_de.tariff_prices` AS o
+JOIN `dekart-ev-public-data.ev_charging_v1_de.tariff_prices` AS a USING (month, station_id, max_power_kw)
+JOIN `dekart-ev-public-data.ev_charging_v1_de.stations` AS s USING (station_id)
+WHERE month = '2026-12-01'
+  AND o.kind = 'own_app' AND a.kind = 'ad_hoc'
+  AND a.price_eur_per_kwh BETWEEN 0.01 AND 1.5
+  AND s.charge_point_count > 0
+GROUP BY o.operator, o.provider
+ORDER BY app_saves DESC
+```
+
+### Cheapest ad-hoc fast charging in a city
+
+What paying at the charger costs in Hamburg on chargers of 200 kW and more, cheapest first, per kWh including fees. The query takes the latest day of each station, so a station that is missing today still shows its last price from the past week.
+
+```sql
+SELECT
+  t.date, t.station_id, t.operator, s.name, t.max_power_kw,
+  ROUND(t.price_eur_per_kwh, 2) AS eur_per_kwh,
+  ROUND(t.typical_eur_per_kwh, 2) AS eur_per_kwh_with_fees,
+  s.geog AS geometry
+FROM `dekart-ev-public-data.ev_charging_v1_de.tariff_prices_daily` AS t
+JOIN `dekart-ev-public-data.ev_charging_v1_de.stations` AS s USING (station_id)
+WHERE t.date >= DATE_SUB(CURRENT_DATE(), INTERVAL 6 DAY)  -- reads only the last seven days
+  AND t.kind = 'ad_hoc'
+  AND t.price_eur_per_kwh BETWEEN 0.01 AND 1.5
+  AND t.max_power_kw >= 200
+  AND s.is_dc AND s.charge_point_count > 0
   AND s.city = 'Hamburg'
-GROUP BY s.station_id, s.operator, s.name
-ORDER BY eur_per_kwh
+QUALIFY t.date = MAX(t.date) OVER (PARTITION BY t.station_id)  -- the latest day of each station
+ORDER BY eur_per_kwh_with_fees
+```
+
+### Ad-hoc price changes day by day
+
+Every change of an ad-hoc price per kWh in the last seven days, largest first. Each day is compared with the station's day before it in the table. The query needs two days, so it can return rows only from 30 December 2026 on.
+
+```sql
+WITH days AS (
+  SELECT
+    station_id, operator, max_power_kw, date, price_eur_per_kwh,
+    LAG(date) OVER w AS date_before,
+    LAG(price_eur_per_kwh) OVER w AS price_before
+  FROM `dekart-ev-public-data.ev_charging_v1_de.tariff_prices_daily`
+  WHERE date >= DATE_SUB(CURRENT_DATE(), INTERVAL 6 DAY)  -- reads only the last seven days
+    AND kind = 'ad_hoc'
+    AND price_eur_per_kwh BETWEEN 0.01 AND 1.5
+  -- BigQuery cannot partition by a FLOAT64 column, so the power is turned into text
+  WINDOW w AS (PARTITION BY station_id, CAST(max_power_kw AS STRING) ORDER BY date)
+)
+SELECT
+  d.station_id, d.operator, s.name, d.max_power_kw, d.date_before, d.date,
+  ROUND(d.price_before, 2) AS eur_per_kwh_before,
+  ROUND(d.price_eur_per_kwh, 2) AS eur_per_kwh,
+  ROUND(d.price_eur_per_kwh - d.price_before, 2) AS price_change,
+  s.geog AS geometry
+FROM days AS d
+JOIN `dekart-ev-public-data.ev_charging_v1_de.stations` AS s USING (station_id)
+WHERE ABS(d.price_eur_per_kwh - d.price_before) >= 0.005  -- half a cent or more
+  AND s.charge_point_count > 0
+ORDER BY ABS(price_change) DESC
 ```
 
 ### Hour by hour
@@ -215,7 +366,7 @@ ORDER BY hours_out DESC
 
 {{< note >}}The old dataset `ev_charging_v1` is frozen with data up to 17 December 2026. Use `ev_charging_v1_de`. See [what changed](#what-changed-against-ev_charging_v1).{{< /note >}}
 
-**Updates.** The six tables `stations`, `charge_points`, `charge_point_status_intervals`, `charging_sessions`, `prices` and `sources` are updated every day, complete through the previous day (UTC). The period tables are updated once a month, on the 4th, with the whole previous month at once. So the newest period-table figures are between 4 days and about 5 weeks old. A week that runs into the next month comes out when that month is published. A published month is changed only by replacing the whole month.
+**Updates.** The five tables `stations`, `charge_points`, `charge_point_status_intervals`, `charging_sessions` and `sources` are updated every day, complete through the previous day (UTC). The period tables are updated once a month, on the 4th, with the whole previous month at once. So the newest period-table figures are between 4 days and about 5 weeks old. A week that runs into the next month comes out when that month is published. A published month of the period tables is changed only by replacing the whole month. `tariff_prices` has one set of prices per month. It has no fixed update day yet, and a published month may still be corrected. `tariff_prices_daily` gets a new day with every daily update, and every day is kept.
 
 Every table and column has a description in BigQuery.
 
@@ -291,22 +442,80 @@ One row per `CHARGING` row of `charge_point_status_intervals`. Use it for sessio
 | `start_seen` | BOOL | The row just before is `AVAILABLE`, `BLOCKED`, `RESERVED`, `OUTOFORDER` or `INOPERATIVE` |
 | `end_seen` | BOOL | The row just after is one of those five; false while the session is still running or when it was cut short because the charger kept reporting charging |
 
-### prices
+### tariff_prices
 
-One row per charger and price over a time range.
+One row per month, station, charger power, payment method and app provider. All prices are in EUR including VAT.
 
 | Column | Type | Description |
 |---|---|---|
-| `charge_point_id` | STRING | Charger, as in `charge_points` |
-| `valid_from`, `valid_to` | TIMESTAMP | Validity period |
-| `price_eur_per_kwh_incl_vat` | FLOAT64 | Price in euros per kWh, including VAT |
-| `price_eur_per_minute` | FLOAT64 | Price in euros per minute |
-| `session_fee_eur` | FLOAT64 | Fee in euros per charging session |
-| `start_time`, `end_time` | TIME | Time of day when the price starts and stops applying |
-| `min_duration_minutes`, `max_duration_minutes` | FLOAT64 | Minimum and maximum charging duration for this price in minutes |
-| `source` | STRING | Source identifier as in `sources` |
-| `elements_json` | STRING | Price components as received from the source |
-| `last_confirmed_at` | TIMESTAMP | Last time the source confirmed the price |
+| `month` | DATE | First day of the month the prices apply to |
+| `station_id` | STRING | Station ID as in `stations` |
+| `operator` | STRING | Operator at the time the month was prepared |
+| `max_power_kw` | FLOAT64 | Charger power in kW. A station whose chargers have different power has rows for each |
+| `kind` | STRING | Payment method: `ad_hoc`, `own_app` or `roaming`, see [Prices](#prices) |
+| `provider` | STRING | App provider; null for `ad_hoc` |
+| `price_eur_per_kwh` | FLOAT64 | Energy price per kWh. If the price changes over the day, one weighted price for the day |
+| `session_fee_eur` | FLOAT64 | Fee per charging session; null when unknown |
+| `price_eur_per_minute` | FLOAT64 | Price per minute; null when unknown. Where `energy_prices_json` lists more than one, this column holds one of them |
+| `min_duration_minutes` | FLOAT64 | Minute from which the price per minute runs; 0 means from the first minute. Filled while `price_eur_per_minute` is null: the start is known, the amount is not, and nothing is counted in the typical cost. Null while `price_eur_per_minute` is above 0: the start is not known |
+| `typical_invoice_eur` | FLOAT64 | Cost of the typical session, fees included |
+| `typical_eur_per_kwh` | FLOAT64 | `typical_invoice_eur` divided by the kWh of the typical session: the price per kWh including fees |
+| `energy_prices_json` | STRING | The prices of the row as a JSON list, see [below](#prices-as-json) |
+| `price_varies_by_time` | BOOL | True when the price per kWh changes over the day. False does not prove that the price is the same all day |
+
+#### Typical session
+
+The typical session is fixed by the power of the charger:
+
+| Charger power | Energy | Duration |
+|---|---|---|
+| Under 50 kW | 14 kWh | 120 minutes |
+| 50 to 99 kW | 23 kWh | 35 minutes |
+| 100 to 199 kW | 30 kWh | 30 minutes |
+| 200 kW and more | 35 kWh | 25 minutes |
+
+It is a fixed yardstick for comparing prices with their fees, not a measured session. The cost counts the fees in the columns `session_fee_eur` and `price_eur_per_minute`, as far as they apply inside the session. An unknown fee is left out, and so is a price per minute with no start in `min_duration_minutes`, so the figure can be too low. Where the JSON lists more than one price per minute, only the one in `price_eur_per_minute` can be counted.
+
+#### Prices as JSON
+
+`energy_prices_json` holds the prices of the row as a list of DATEX II `energyPrice` entries. `priceType` is `pricePerKWh`, `flatRate` (fee per session) or `pricePerMinute`, and `value` is in EUR. A fee of zero is listed, an unknown fee is not. Where a charger reports further all-day energy prices, only the one used for the row is listed.
+
+For a price per minute above 0, `fromMinute` is the minute from which it runs, and `"fromMinute": null` means that the start is not known. `toMinute` appears when the source gives an end.
+
+For example, 0.49 EUR per kWh, 1 EUR per session and 0.10 EUR per minute from minute 30:
+
+```json
+[
+  {"priceType": {"value": "pricePerKWh"}, "taxIncluded": true, "value": 0.49},
+  {"priceType": {"value": "flatRate"}, "taxIncluded": true, "value": 1},
+  {"priceType": {"value": "pricePerMinute"}, "taxIncluded": true, "timeBasedApplicability": {"fromMinute": 30}, "value": 0.1}
+]
+```
+
+On a 40 kW charger the typical session costs 14 × 0.49 + 1 + 90 × 0.10 = 16.86 EUR, or 1.20 EUR per kWh.
+
+Where the price per kWh changes over the day, for example at some Tesla stations, the list has one `pricePerKWh` entry per time window. The window is in `overallPeriod`, as `startTimeOfPeriod` and `endTimeOfPeriod` in German local time. A window that ends before it starts runs into the next day.
+
+### tariff_prices_daily
+
+One row per day, station, charger power, payment method and app provider. All prices are in EUR including VAT. The first day is 29 December 2026; there are no earlier days.
+
+| Column | Type | Description |
+|---|---|---|
+| `date` | DATE | Day the table was updated. The price is the one in force at 00:00 UTC of that day |
+| `station_id` | STRING | Station ID as in `stations` |
+| `operator` | STRING | Operator on that day |
+| `max_power_kw` | FLOAT64 | Charger power in kW, as in `tariff_prices` |
+| `kind` | STRING | Payment method. Every row is `ad_hoc` today |
+| `provider` | STRING | App provider; null for `ad_hoc`, so null in every row today |
+| `price_eur_per_kwh`, `session_fee_eur`, `price_eur_per_minute`, `min_duration_minutes` | FLOAT64 | As in [`tariff_prices`](#tariff_prices) |
+| `typical_invoice_eur`, `typical_eur_per_kwh` | FLOAT64 | As in `tariff_prices`, for the same [typical session](#typical-session) |
+| `energy_prices_json` | STRING | As in `tariff_prices`, see [Prices as JSON](#prices-as-json) |
+| `price_varies_by_time` | BOOL | As in `tariff_prices` |
+
+A station has no row on a day when it lists no charger, or when its ad-hoc price cannot be stated for that day. So a station can be missing on a single day: if you need a price for every station, take the latest day of each station.
+
+The table is partitioned by `date` and clustered by `station_id`. Always filter on `date`, so that a query reads only the days it needs.
 
 ### sources
 
@@ -353,13 +562,15 @@ Columns that differ:
 
 ### How tables join
 
-`station_id` joins `stations` to `charge_points`, `charge_point_status_intervals`, `charging_sessions` and the period tables. `charge_point_id` joins `charge_points` to `prices`, `charge_point_status_intervals` and `charging_sessions`. `site_id` joins the AC and the DC station of one site: add up by `site_id` to compare with a site total from your own systems.
+`station_id` joins `stations` to `charge_points`, `charge_point_status_intervals`, `charging_sessions`, `tariff_prices`, `tariff_prices_daily` and the period tables. `charge_point_id` joins `charge_points` to `charge_point_status_intervals` and `charging_sessions`. `tariff_prices` and `tariff_prices_daily` have no charger ID: their prices are per station and charger power. `site_id` joins the AC and the DC station of one site: add up by `site_id` to compare with a site total from your own systems.
 
 ### What changed against ev_charging_v1
 
 New: `site_id` (the old `station_id`), `stations.is_dc`, `source_evse_id`. Changed: `station_id` (per AC or DC station), `evse_id` (one form).
 
 `station_hourly_occupancy` and `station_daily_metrics` are replaced by the period tables. `register_charge_points`, `data_coverage`, `stations.operator_group`, `stations.dc_charge_point_count` (use `charge_point_count` where `is_dc`) and `prices.day_of_week` are gone.
+
+The old table `prices` stopped updating on 27 December 2026; `tariff_prices` (per month) and `tariff_prices_daily` (ad-hoc prices per day) are the price tables now.
 
 ## Rules for reliable results
 
@@ -373,8 +584,11 @@ New: `site_id` (the old `station_id`), `stations.is_dc`, `source_evse_id`. Chang
 - **Check `known_percent`.** It varies a lot by operator and day. A low value means most of the number is filled from similar stations, and its range is wide. Report it next to any comparison of operators.
 - **Use `station_hour` for the shape of a day,** summed over many days or stations, not for one hour at one station.
 - **For status history,** filter `end_at > period start AND start_at < period end` and cut each row to the period. Trust a session length from `charging_sessions` only when `start_seen` and `end_seen` are both true.
-- **For a current price,** use rows with `valid_to IS NULL`, a `price_eur_per_kwh_incl_vat` between 0.01 and 1.50 EUR (values outside are source errors) and no time-of-day or duration condition; a charger can still have more than one, so take the lowest. `charge_points` also keeps chargers the source no longer lists; for current prices keep chargers whose `last_seen_at` is within a day of the newest `last_seen_at` of the same `source`.
-- **Known price faults.** Rows from `datex2_e_clearing_net` have no price per kWh, because that source sends it without VAT. `price_eur_per_minute` of a blocking fee is often 60 times too low: sources send a price per minute where the standard says per hour.
+- **For a price in a month,** use `tariff_prices` and filter `month` and `kind`. Without a filter on `kind` you mix ad-hoc and app prices. A station can have several rows for the same provider, one per charger power.
+- **For ad-hoc prices day by day,** use `tariff_prices_daily` and filter `date`. Filter `kind = 'ad_hoc'` too, so that your query stays right if app prices are added. Do not read a missing day as a closed station or a removed price.
+- **Compare prices with `typical_eur_per_kwh`,** between chargers in the same row of the [typical session](#typical-session) table. Check `session_fee_eur` and `price_eur_per_minute`: where one is null, the fee is unknown and the real cost can be higher. A missing app price in `tariff_prices` does not mean that the app does not work at the station.
+- **Check ad-hoc prices for source errors,** in both price tables. They are as the source sent them. A few rows have a price per kWh of 0 or far too high: keep `price_eur_per_kwh BETWEEN 0.01 AND 1.5`. A very high `typical_eur_per_kwh` can be a source error or a real price per minute, so look at such rows before you use them.
+- **Call own-app and roaming prices estimates** when you share them.
 - **For maps,** filter `charge_point_count > 0`; a few stations have coordinates outside Germany because of source errors: `latitude BETWEEN 47.2 AND 55.1 AND longitude BETWEEN 5.8 AND 15.1`.
 - **Call sessions, kWh and utilisation estimates,** and give the range with them.
 - **Credit the sources** in `sources` (`attribution_text`) when you share results, for example as a credit line in a map README. Sources with licence `cc-by/4.0` must be credited. Internal analysis needs no credit.
